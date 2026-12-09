@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.32,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "papilio-vector"
+version = "0.1.0.dev0"
+description = "Typed vector database tools for modular Python applications"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+chroma = ["chromadb>=1.5.9,<2"]
+qdrant = ["qdrant-client>=1.20,<2"]
+dishka = ["dishka>=1.10,<2"]
+
+[dependency-groups]
+test = ["pytest>=9,<10"]
+build = ["build>=1.2,<2", "twine>=6,<8"]
+dev = [
+    { include-group = "test" },
+    { include-group = "build" },
+    "pyright>=1.1.390,<2",
+    "ruff>=0.15,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["papilio_vector"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    ".github/workflows/ci.yml",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.fa.md",
+    "README.md",
+    "assets",
+    "docs",
+    "papilio_vector",
+    "pyproject.toml",
+    "tests",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+include = ["papilio_vector", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
