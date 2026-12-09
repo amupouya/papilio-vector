@@ -3,34 +3,26 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar, Self
 
-from qdrant_client import QdrantClient
 from qdrant_client.conversions import common_types as types
 from qdrant_client.http import models
 
+from ._internal.points import Points
 from ._internal.query import QueryInput, hybrid_plan
 
 if TYPE_CHECKING:
     from ._client import Qdrant
 
 
-class Collection:
+class Collection(Points):
     """Use native Qdrant points and queries with a bound collection name."""
 
     collection_name: ClassVar[str] = ""
-
-    def __init__(self, client: QdrantClient, name: str) -> None:
-        self._client = client
-        self._name = name
 
     @classmethod
     def bind(cls, store: Qdrant, /) -> Self:
         if not cls.collection_name:
             raise ValueError(f"Set collection_name on {cls.__name__} first")
         return cls(store.native, cls.collection_name)
-
-    @property
-    def name(self) -> str:
-        return self._name
 
     def upsert(
         self,

@@ -2,34 +2,26 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar, Self
 
-from qdrant_client import AsyncQdrantClient
 from qdrant_client.conversions import common_types as types
 from qdrant_client.http import models
 
+from ._internal.async_points import AsyncPoints
 from ._internal.query import QueryInput, hybrid_plan
 
 if TYPE_CHECKING:
     from ._async_client import AsyncQdrant
 
 
-class AsyncCollection:
+class AsyncCollection(AsyncPoints):
     """Await native Qdrant operations with a bound collection name."""
 
     collection_name: ClassVar[str] = ""
-
-    def __init__(self, client: AsyncQdrantClient, name: str) -> None:
-        self._client = client
-        self._name = name
 
     @classmethod
     def bind(cls, store: AsyncQdrant, /) -> Self:
         if not cls.collection_name:
             raise ValueError(f"Set collection_name on {cls.__name__} first")
         return cls(store.native, cls.collection_name)
-
-    @property
-    def name(self) -> str:
-        return self._name
 
     async def upsert(
         self,

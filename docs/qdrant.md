@@ -170,3 +170,45 @@ are explicit operations. Payload indexes still require server Qdrant.
 Use `await upsert()` for batches on the async path. The Qdrant SDK's
 `upload_points()` is synchronous even on `AsyncQdrantClient`, so the async
 collection does not expose a blocking `upload()` or run it in a thread.
+
+## Maintain existing points
+
+Save as `qdrant_maintenance.py` and run `python qdrant_maintenance.py`. It
+prints `[1, 3]`, then `[2]`. Only the archived points are deleted.
+
+```python
+from papilio_vector import qdrant as q
+
+status = q.payload.Keyword("status")
+with q.Qdrant.memory() as store:
+    vectors = q.VectorParams(size=2, distance=q.Distance.COSINE)
+    store.native.create_collection("products", vectors_config=vectors)
+    products = store.collection("products")
+    products.upsert([q.Point(id=i, vector=[1.0, 0.0]) for i in (1, 2, 3)])
+
+    products.set_payload({status.name: "archived"}, points=[1, 3])
+    archived = q.Filter(must=status.eq("archived"))
+    print(
+        [
+            point.id
+            for point in products.iter_points(scroll_filter=archived, page_size=1)
+        ]
+    )
+
+    products.delete(archived)
+    print([point.id for point in products.retrieve([1, 2, 3])])
+```
+
+`retrieve()` returns the native records found for the given IDs. `scroll()`
+returns one page and the native next offset. Use `iter_points()` to follow
+ID cursors lazily or pass an `offset` to resume from a saved cursor. It is
+not a snapshot. Mutations during a scan can change the results. For a
+custom sort order, call native `scroll()` options directly.
+
+Use `set_payload()` to merge fields, `overwrite_payload()` to replace the
+payload, `delete_payload()` to remove named keys, or `clear_payload()` to
+remove the entire payload. These operations do not resend vectors. `delete()`
+requires a point selector, which can be a list of IDs or a native filter.
+
+The async collection has the same maintenance methods. Await reads and
+mutations, and use `async for` with `iter_points()`.
