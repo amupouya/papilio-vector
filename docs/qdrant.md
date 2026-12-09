@@ -1,9 +1,9 @@
 # Qdrant
 
-Install the independently selectable Qdrant extra from this checkout:
+Install the independently selectable Qdrant extra from PyPI:
 
 ```sh
-python -m pip install '.[qdrant]'
+python -m pip install 'papilio-vector[qdrant]'
 ```
 
 Use `Qdrant.from_url(url)`, `Qdrant.memory()`, or `Qdrant.from_path(path)`
@@ -67,8 +67,9 @@ Store multiple vectors on the same point by their native names. Use
 search a dense and a sparse vector and fuse their rankings in one request.
 
 Save this example as `qdrant_hybrid.py` and run `python qdrant_hybrid.py`.
-It prints `1`. The draft is a closer match on both branches but is filtered
-out before ranking.
+It prints `install`, just like the [Chroma quickstart](chroma.md). Here the
+draft is a closer match on both branches, but the filter excludes it before
+ranking. The example uses an in-memory client and needs no server or model.
 
 ```python
 from papilio_vector.qdrant import (
@@ -86,10 +87,10 @@ with Qdrant.memory() as store:
     vectors = {"dense": VectorParams(size=2, distance=Distance.DOT)}
     sparse_vectors = {"sparse": SparseVectorParams()}
     store.native.create_collection(
-        "products", vectors_config=vectors, sparse_vectors_config=sparse_vectors
+        "guides", vectors_config=vectors, sparse_vectors_config=sparse_vectors
     )
-    products = store.collection("products")
-    products.upsert(
+    guides = store.collection("guides")
+    guides.upsert(
         [
             Point(
                 id=1,
@@ -97,7 +98,7 @@ with Qdrant.memory() as store:
                     "dense": [0.5, 0.5],
                     "sparse": SparseVector(indices=[3], values=[0.5]),
                 },
-                payload={"status": "active"},
+                payload={"slug": "install", "status": "published"},
             ),
             Point(
                 id=2,
@@ -105,14 +106,16 @@ with Qdrant.memory() as store:
                     "dense": [1.0, 0.0],
                     "sparse": SparseVector(indices=[3], values=[1.0]),
                 },
-                payload={"status": "draft"},
+                payload={"slug": "rewrite", "status": "draft"},
             ),
         ]
     )
-    active = Filter(must=match("status", "active"))
+    published = Filter(must=match("status", "published"))
     terms = SparseVector(indices=[3], values=[1.0])
-    result = products.hybrid([1.0, 0.0], terms, query_filter=active, limit=1)
-    print(result.points[0].id)
+    result = guides.hybrid([1.0, 0.0], terms, query_filter=published, limit=1)
+    (hit,) = result.points
+    assert hit.payload is not None
+    print(hit.payload["slug"])
 ```
 
 `match()` only builds a native `FieldCondition`; combine it with other

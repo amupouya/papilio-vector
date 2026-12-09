@@ -9,7 +9,7 @@ Use the [Chroma guide](chroma.md) to store and query typed records with a
 synchronous local client or a native async HTTP client, without setting up
 an embedding model. Use the [Qdrant guide](qdrant.md) to bind a collection
 for a feature and query native points and payload filters. Both adapters are
-available from a source checkout. The package has not been published to PyPI.
+available as independent extras from PyPI.
 
 See [modular collections](modules.md) to define fields beside a feature,
 deploy collections explicitly, and optionally inject them with Dishka.

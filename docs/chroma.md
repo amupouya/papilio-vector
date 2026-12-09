@@ -5,7 +5,7 @@ to create a synchronous client. The store closes clients it creates when
 leaving its context. `Chroma(client)` still borrows an existing client.
 The adapters convert records to native write columns and results back to rows.
 
-Install from the checkout with `python -m pip install '.[chroma]'`.
+Install from PyPI with `python -m pip install 'papilio-vector[chroma]'`.
 Save the example as `chroma_example.py` and run `python chroma_example.py`:
 
 ```python
@@ -105,9 +105,13 @@ preparing larger writes. A batch supplies either all explicit embeddings or
 none. Python lists, tuples, and NumPy arrays can appear in the same record
 batch. Native errors, including dimension mismatch, reach the caller unwrapped.
 
-Use `store.native` and `collection.native` for deployment-specific features
-such as advanced search or for capabilities without a row adapter. The
-integration suite uses both a disposable persistent database and a local
+Use `store.native` and `collection.native` for capabilities without a row
+adapter. `query()` on local Chroma supports dense retrieval with native
+metadata and document filters. It does not provide ranked sparse retrieval
+or hybrid fusion. For a self-hosted dense and sparse search, see
+[Qdrant hybrid search](qdrant.md#named-vectors-and-hybrid-search).
+
+The integration suite uses a disposable persistent database and a local
 Chroma server over HTTP.
 
 ## Stream a large import

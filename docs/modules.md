@@ -7,7 +7,7 @@ as an ordinary typed dependency.
 
 ## Chroma
 
-Install with `python -m pip install '.[chroma]'`. Save this example as
+Install with `python -m pip install 'papilio-vector[chroma]'`. Save this example as
 `chroma_module.py` and run `python chroma_module.py`. It prints `install`.
 
 ```python
@@ -54,7 +54,7 @@ It does not replace the ordinary native `get()` behavior.
 
 ## Qdrant
 
-Install with `python -m pip install '.[qdrant]'` and start a [disposable
+Install with `python -m pip install 'papilio-vector[qdrant]'` and start a [disposable
 Qdrant server](https://qdrant.tech/documentation/quickstart/). Payload index
 deployment requires server Qdrant. Save this example as `qdrant_module.py`
 and run it against that server. It prints `guide-a`.
@@ -103,7 +103,7 @@ lazy uploader and does not return per-point receipts.
 
 ## Optional Dishka
 
-Install `'.[chroma,dishka]'` or `'.[qdrant,dishka]'`. Pass the existing store
+Install `'papilio-vector[chroma,dishka]'` or `'papilio-vector[qdrant,dishka]'`. Pass the existing store
 and module classes to the backend's provider. It registers each collection
 under its own type at `Scope.APP` and borrows the client. Closing the container
 does not close the client.
