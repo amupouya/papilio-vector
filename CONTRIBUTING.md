@@ -28,4 +28,13 @@ removes only its own uniquely named collections.
 
 Agree on a caller example and native behavior before implementing an adapter.
 Keep project notes and agent guidance out of the committed files and the
-source distribution. The foundation has no publishing workflow.
+source distribution.
+
+## Release
+
+Keep the version in `pyproject.toml` and the matching `## VERSION` section
+in `CHANGELOG.md` in sync. After `main` passes CI, push the matching `vVERSION`
+tag and dispatch `ci.yml` for that tag with `publish=true`. The workflow runs
+the wheel tests and both backend jobs before Trusted Publishing to PyPI. It
+then attaches the verified distributions and notes to the GitHub release and
+hands the announcement to Papilio Relay.

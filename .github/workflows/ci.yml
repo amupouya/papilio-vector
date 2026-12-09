@@ -3,13 +3,19 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified tag to PyPI and GitHub Releases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.publish && 'publish' || 'verify' }}
+  cancel-in-progress: ${{ !inputs.publish }}
 
 jobs:
   package:
@@ -17,6 +23,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Require a tag when publishing
+        if: inputs.publish && github.ref_type != 'tag'
+        run: |
+          echo '::error::Select a version tag to publish.'
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -36,6 +47,15 @@ jobs:
         run: |
           python -m build
           python -m twine check --strict dist/*
+      - name: Verify release notes from the source distribution
+        if: github.ref_type == 'tag'
+        run: bash scripts/release-notes.sh "$GITHUB_REF_NAME" > release-notes.md
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref_type == 'tag'
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: vector-dist
@@ -117,10 +137,74 @@ jobs:
       - name: Exercise local and server collections
         working-directory: ${{ runner.temp }}
         env:
-          PAPILIO_TEST_QDRANT_URL: http://127.0.0.1:${{ job.services.qdrant.ports[6333] }}
+          PAPILIO_TEST_QDRANT_URL: http://127.0.0.1:${{ job.services.qdrant.ports['6333'] }}
         run: |
           curl --retry 10 --retry-all-errors --retry-max-time 30 --max-time 2 --fail --silent --show-error "$PAPILIO_TEST_QDRANT_URL/readyz"
           wheels=(dist/*.whl)
           python -m pip install 'pytest>=9,<10' "${wheels[0]}[qdrant,dishka]"
           python -m pip check
           python -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/qdrant"
+
+  publish-package:
+    name: Publish to PyPI
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
+    needs: [package, installed-package, chroma, qdrant]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/papilio-vector/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vector-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  github-release:
+    name: Create GitHub release
+    needs: publish-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vector-dist
+          path: dist/
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-notes
+      - name: Publish release notes and distributions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          flags=()
+          if [[ "$version" =~ (a|b|rc|\.dev)[0-9]+ ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md "${flags[@]}"
+
+  notify-release:
+    name: Announce the release on Telegram
+    needs: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: papilio-release-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: amupouya/papilio-relay@3032d55048f596b84ecb762ae69e8b38ba94309a
+        with:
+          release-tag: ${{ github.ref_name }}
+          bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          channel: ${{ vars.TELEGRAM_CHANNEL }}
+          projects: ${{ vars.PAPILIO_RELAY_PROJECTS }}
