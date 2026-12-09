@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+First public release of Papilio Vector. Install Chroma or Qdrant independently
+and give each feature its own typed collection without creating a new client
+per module.
 
 - Establish the typed Python package, bilingual documentation, and
   installed-wheel CI.

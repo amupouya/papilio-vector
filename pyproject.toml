@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papilio-vector"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Typed vector database tools for modular Python applications"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,6 +23,13 @@ classifiers = [
 chroma = ["chromadb>=1.5.9,<2"]
 qdrant = ["qdrant-client>=1.20,<2"]
 dishka = ["dishka>=1.10,<2"]
+
+[project.urls]
+Homepage = "https://github.com/amupouya/papilio-vector"
+Documentation = "https://github.com/amupouya/papilio-vector/blob/main/docs/README.md"
+Repository = "https://github.com/amupouya/papilio-vector"
+Issues = "https://github.com/amupouya/papilio-vector/issues"
+Changelog = "https://github.com/amupouya/papilio-vector/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 test = ["pytest>=9,<10"]
@@ -49,6 +56,7 @@ only-include = [
     "docs",
     "papilio_vector",
     "pyproject.toml",
+    "scripts",
     "tests",
 ]
 
